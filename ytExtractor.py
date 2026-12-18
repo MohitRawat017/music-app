@@ -13,11 +13,11 @@ def search_youtube_audio(search_query,max_result=5):
         with YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(f"ytsearch{max_result}:{search_query}",download=False)
 
-    except Exception as e:
-        return None,None
-    
+    except Exception:
+        return []
+
     if not info:
-        return None,None
+        return []
     
     if 'entries' in info :
         result = []
