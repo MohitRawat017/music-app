@@ -1,35 +1,39 @@
 from yt_dlp import YoutubeDL
 
-# so bascially this library is used to get the url from youtube
-def search_youtube_audio(search_query,max_result=5):
+
+def search_youtube_audio(search_query: str, max_result: int = 5) -> list[dict]:
+    """Search YouTube via yt-dlp without downloading and return playable audio entries."""
+    query = (search_query or "").strip()
+    if not query:
+        return []
+
     ydl_opts = {
-        'format' : 'bestaudio/best',
-        'noplaylist':True,
-        'quiet':True,
-        'outtmpl':r'C:\Users\hp\Music\python',
+        "format": "bestaudio/best",
+        "noplaylist": True,
+        "quiet": True,
     }
 
     try:
         with YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(f"ytsearch{max_result}:{search_query}",download=False)
-
+            info = ydl.extract_info(f"ytsearch{max_result}:{query}", download=False)
     except Exception:
         return []
 
-    if not info:
+    if not info or "entries" not in info or not info["entries"]:
         return []
-    
-    if 'entries' in info :
-        result = []
-        for entry in info['entries']:
-            result.append({
-                'title':entry.get('title','Unknown Title'),
-                'url':entry.get('url'),
-                'webpage_url':entry.get('webpage_url'),
-            })
-        return result
-    else:
-        return []
-    
 
-    
+    results = []
+    for entry in info["entries"]:
+        if not isinstance(entry, dict):
+            continue
+        stream_url = entry.get("url") or entry.get("webpage_url")
+        if not stream_url:
+            continue
+        results.append(
+            {
+                "title": entry.get("title") or "Unknown Title",
+                "url": stream_url,
+                "webpage_url": entry.get("webpage_url"),
+            }
+        )
+    return results
