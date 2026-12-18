@@ -1,30 +1,34 @@
 # Music App
 
 A small terminal music player built with Python, VLC (`python-vlc`), and
-`yt-dlp`. Search YouTube for a song, choose a result, and play the audio stream
-through VLC. Playlist management is started but incomplete (see Limitations).
+`yt-dlp`. Search YouTube for a song, manage named playlists in `playlist.json`,
+and stream audio playback through VLC.
 
 ## Files
 
 ```text
 music-app/
-├── main.py         # Menu loop: play from YouTube, play from playlist, modify playlist
-├── player.py       # simplePlayer wrapper around python-vlc
-├── ytExtractor.py  # YouTube search using yt-dlp (returns up to 5 audio streams)
-├── playlist.py     # PlaylistManager (JSON file storage)
+├── main.py             # Interactive menu: YouTube search, playlist playback, playlist management
+├── player.py           # simplePlayer wrapper around python-vlc
+├── ytExtractor.py      # YouTube search using yt-dlp (returns up to 5 audio streams)
+├── playlist.py         # PlaylistManager (JSON file storage with legacy format normalization)
+├── tests/
+│   └── test_music_app.py  # Offline regression tests with mocked vlc and yt_dlp
 ├── requirements.txt
 └── README.md
 ```
 
-## Requirements
+## Requirements and setup
 
 - Python 3.x
 - **VLC desktop application** installed and matching the Python architecture
-  (`python-vlc` needs the VLC libraries, not only the Python package)
+  (`python-vlc` needs the VLC shared libraries, not only the Python package)
 - `yt-dlp` and `python-vlc` (see `requirements.txt`)
 - An internet connection for YouTube search and an audio output device
 
 ```bash
+git clone https://github.com/MohitRawat017/music-app.git
+cd music-app
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 source .venv/bin/activate
@@ -33,16 +37,20 @@ python main.py
 ```
 
 On Windows, `player.py` adds `C:\Program Files\VideoLan\VLC` to the DLL search
-path. On other systems, VLC must be installed where `python-vlc` can find it.
+path if that folder exists. On other systems, VLC must be installed where
+`python-vlc` can find it.
 
 ## Menu options
 
 1. **Play music from Internet** — search YouTube via `yt-dlp` (`ytsearch5`),
    list the titles, and play the chosen audio URL through VLC.
-2. **Play music from Playlist** — currently reads a name-to-URL mapping (see
-   Limitations).
-3. **Modify Playlist** — view, create, delete, remove a song, or list songs in a
-   playlist. Stored in `playlist.json` in the current directory.
+2. **Play music from Playlist** — select a saved playlist from `playlist.json`,
+   choose a track, and play its URL through VLC. Empty playlists and tracks
+   without a playable URL are handled gracefully.
+3. **Modify Playlist** — view playlists, remove a song, create or delete a
+   playlist, list songs in a playlist, or add a song (via YouTube search or
+   manual title and URL). Legacy flat `{title: url}` entries in `playlist.json`
+   are preserved under a `"Default"` playlist on load.
 4. **Exit**.
 
 ## How playback works
@@ -53,20 +61,25 @@ path. On other systems, VLC must be installed where `python-vlc` can find it.
   `format='bestaudio/best'` to resolve stream URLs.
 - The app is a single-user CLI; it does not download or cache audio files.
 
-## Known limitations and bugs
+## Tests
 
-- **Playlist storage mismatch:** `create_playlist` stores an empty list, while
-  `play_from_playlist` iterates `.items()` and expects a name-to-URL mapping.
-  There is also no "add song to playlist" menu action, and `remove_song` expects
-  song dictionaries with a `title` key. Playlist playback and removal are
-  therefore incomplete.
-- **YouTube changes:** `yt-dlp` search can break when YouTube changes its
-  pages; update `yt-dlp` with `pip install -U yt-dlp`.
-- **VLC dependency:** playback requires the VLC desktop libraries; the script
-  exits with an import/DLL error if VLC is missing.
-- **Platform setup:** the Windows DLL path is hardcoded; other platforms rely on
-  the system VLC installation being discoverable.
-- **No automated tests:** this repository contains no test suite.
+Run the offline regression suite (mocks `vlc` and `yt_dlp` in memory so no
+VLC installation or network access is needed):
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Known limitations
+
+- **YouTube stream expiry and changes:** saved direct audio stream URLs from
+  YouTube can expire over time; `yt-dlp` search can also require updates
+  (`pip install -U yt-dlp`).
+- **VLC dependency:** runtime playback requires desktop VLC libraries; the
+  script exits with an import/DLL error if VLC is missing.
+- **Platform setup:** the Windows DLL path assumes the default VLC directory
+  when present; other platforms rely on the system VLC installation being
+  discoverable.
 - **No license file** is present in this repository.
 
 ## License
